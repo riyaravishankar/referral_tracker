@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Referral Job Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #f5f4f0;
+  --surface: #ffffff;
+  --surface2: #f0eeeb;
+  --border: #e3e0da;
+  --border2: #d0cdc6;
+  --ink: #1c1b18;
+  --ink2: #46443f;
+  --muted: #8c897f;
+  --muted2: #b8b5ae;
+  --teal: #0c7a6d;
+  --teal-light: #e5f3f1;
+  --teal-mid: #9ed0ca;
+  --red: #b83232;
+  --red-light: #fdf1f0;
+  --green: #1a6b3a;
+  --green-light: #eaf5ed;
+  --yellow: #8a5c0a;
+  --yellow-light: #fef8ec;
+  --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--ink); font-family: 'DM Sans', sans-serif; font-size: 16px; line-height: 1.6; min-height: 100vh; }
+.app-shell { display: grid; grid-template-columns: 330px 1fr; min-height: 100vh; }
+
+/* SIDEBAR */
+.sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 32px 22px 40px; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 22px; }
+.logo-eyebrow { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; margin-bottom: 5px; }
+.logo-title { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+.logo-title span { color: var(--teal); }
+.divider { height: 1px; background: var(--border); flex-shrink: 0; }
+
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.stat-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.stat-num { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; color: var(--teal); line-height: 1; }
+.stat-label { font-size: 11px; color: var(--muted); margin-top: 3px; font-family: 'DM Mono', monospace; letter-spacing: 0.06em; }
+
+.field-group { display: flex; flex-direction: column; gap: 8px; }
+.field-label { font-size: 13px; font-weight: 600; color: var(--ink2); }
+.field-hint { font-size: 11.5px; color: var(--muted); font-family: 'DM Mono', monospace; line-height: 1.7; }
+
+input[type="password"], input[type="text"] {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 8px; color: var(--ink); font-family: 'DM Mono', monospace;
+  font-size: 13px; padding: 11px 13px; outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(12,122,109,0.1); }
+
+.chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font-family: 'DM Mono', monospace; font-size: 11px; padding: 5px 12px;
+  border-radius: 20px; border: 1px solid var(--border2); background: var(--surface2);
+  color: var(--ink2); cursor: pointer; transition: all 0.15s; user-select: none;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.chip:hover { border-color: var(--teal-mid); background: var(--teal-light); color: var(--teal); }
+.chip.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+.chip .remove-chip { font-size: 14px; line-height: 1; opacity: 0.7; display: none; }
+.chip.custom .remove-chip { display: inline; }
+.chip.custom.active .remove-chip { display: inline; }
+
+.add-role-row { display: flex; gap: 8px; }
+.add-role-row input { flex: 1; }
+
+.add-row { display: flex; gap: 8px; }
+.add-row input { flex: 1; }
+.add-btn {
+  padding: 11px 15px; background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 8px; color: var(--teal); font-size: 20px; cursor: pointer;
+  transition: all 0.15s; font-weight: 600; line-height: 1; flex-shrink: 0;
+}
+.add-btn:hover { background: var(--teal-light); border-color: var(--teal-mid); }
+
+.run-btn {
+  width: 100%; padding: 16px; background: var(--teal); color: white;
+  font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 600;
+  border: none; border-radius: 10px; cursor: pointer;
+  transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+  box-shadow: 0 2px 10px rgba(12,122,109,0.22);
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+}
+.run-btn:hover { background: #0a6358; box-shadow: 0 4px 18px rgba(12,122,109,0.3); }
+.run-btn:active { transform: scale(0.99); }
+.run-btn:disabled { background: var(--muted2); box-shadow: none; cursor: not-allowed; }
+.spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* MAIN */
+.main { padding: 40px 40px 80px; max-width: 860px; }
+
+.progress-section { display: none; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px 26px; margin-bottom: 28px; box-shadow: var(--shadow); }
+.progress-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.progress-title { font-weight: 600; font-size: 15px; }
+.progress-count { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--muted); }
+.progress-track { height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; margin-bottom: 10px; }
+.progress-fill { height: 100%; background: var(--teal); width: 0%; transition: width 0.4s ease; border-radius: 2px; }
+.progress-log { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); }
+
+.filter-bar { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+.filter-btn { font-family: 'DM Mono', monospace; font-size: 12px; padding: 7px 15px; border-radius: 20px; border: 1px solid var(--border2); background: transparent; color: var(--ink2); cursor: pointer; transition: all 0.15s; }
+.filter-btn:hover { border-color: var(--teal-mid); color: var(--teal); }
+.filter-btn.active { background: var(--ink); border-color: var(--ink); color: white; }
+
+.results-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 22px; flex-wrap: wrap; gap: 12px; }
+.results-title { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; }
+.results-meta { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.export-btn { font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 0.06em; color: var(--teal); background: var(--teal-light); border: 1px solid var(--teal-mid); border-radius: 8px; padding: 10px 18px; cursor: pointer; transition: background 0.15s; text-transform: uppercase; white-space: nowrap; }
+.export-btn:hover { background: var(--teal-mid); }
+
+.error-banner { background: var(--red-light); border: 1px solid #f0c0be; border-radius: 10px; padding: 14px 18px; font-size: 14px; color: var(--red); margin-bottom: 20px; display: none; }
+
+.empty-state { text-align: center; padding: 80px 40px; color: var(--muted); }
+.empty-icon { font-size: 52px; margin-bottom: 18px; opacity: 0.45; }
+.empty-title { font-family: 'Playfair Display', serif; font-size: 24px; color: var(--ink2); margin-bottom: 10px; }
+.empty-desc { font-size: 15px; max-width: 360px; margin: 0 auto; line-height: 1.8; }
+
+/* CARDS */
+.company-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 13px; box-shadow: var(--shadow); overflow: hidden; animation: fadeUp 0.3s ease both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.card-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; cursor: pointer; transition: background 0.15s; gap: 14px; }
+.card-header:hover { background: var(--surface2); }
+.card-left { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1; }
+.company-initial { width: 44px; height: 44px; border-radius: 10px; background: var(--teal-light); color: var(--teal); font-family: 'Playfair Display', serif; font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid var(--teal-mid); }
+.company-info { min-width: 0; flex: 1; }
+.company-name { font-weight: 600; font-size: 16px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.company-contacts { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+
+.badge { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.03em; padding: 4px 11px; border-radius: 20px; font-weight: 500; white-space: nowrap; }
+.badge-roles { background: var(--teal-light); color: var(--teal); border: 1px solid var(--teal-mid); }
+.badge-none { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+.badge-h1b-yes { background: var(--green-light); color: var(--green); border: 1px solid #a0d5b0; }
+.badge-h1b-no { background: var(--red-light); color: var(--red); border: 1px solid #f0c0be; }
+.badge-h1b-unknown { background: var(--yellow-light); color: var(--yellow); border: 1px solid #f5d8a0; }
+.chevron { color: var(--muted2); transition: transform 0.2s; font-size: 13px; }
+.company-card.open .chevron { transform: rotate(180deg); }
+
+.card-body { display: none; border-top: 1px solid var(--border); }
+.card-body.open { display: block; }
+.contacts-row { padding: 13px 22px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 7px; }
+.contact-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 5px 13px; font-size: 13px; color: var(--ink2); }
+.contact-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); flex-shrink: 0; }
+
+.roles-section { padding: 6px 22px 18px; }
+.roles-label { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.15em; color: var(--muted2); text-transform: uppercase; padding: 12px 0 10px; }
+
+.role-row { display: grid; grid-template-columns: 1fr 130px 110px; gap: 14px; align-items: start; padding: 12px 0; border-top: 1px solid var(--border); }
+.role-title { font-weight: 500; color: var(--ink); line-height: 1.4; font-size: 15px; }
+.role-meta { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+.role-type-tag { display: inline-block; font-size: 11px; font-family: 'DM Mono', monospace; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 2px 8px; color: var(--muted); }
+.role-date { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--teal); }
+.role-location { font-size: 13px; color: var(--muted); font-family: 'DM Mono', monospace; line-height: 1.5; }
+.role-link { font-size: 13px; color: var(--teal); font-family: 'DM Mono', monospace; text-decoration: none; border-bottom: 1px solid var(--teal-mid); transition: border-color 0.15s; }
+.role-link:hover { border-color: var(--teal); }
+.no-roles { padding: 14px 0; font-size: 14px; color: var(--muted); font-style: italic; }
+.error-note { margin: 12px 22px; padding: 11px 15px; background: var(--red-light); border: 1px solid #f0c0be; border-radius: 8px; font-size: 13px; color: var(--red); font-family: 'DM Mono', monospace; }
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+@media (max-width: 800px) {
+  .app-shell { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; }
+  .main { padding: 24px 18px 60px; }
+  .role-row { grid-template-columns: 1fr 1fr; }
+  .role-location { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+<aside class="sidebar">
+  <div>
+    <div class="logo-eyebrow">Daily Job Search</div>
+    <div class="logo-title">Referral<br><span>Tracker</span></div>
+  </div>
+  <div class="divider"></div>
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-num" id="stat-companies">0</div><div class="stat-label">Companies</div></div>
+    <div class="stat-box"><div class="stat-num" id="stat-contacts">0</div><div class="stat-label">Contacts</div></div>
+    <div class="stat-box"><div class="stat-num" id="stat-roles">-</div><div class="stat-label">Roles found</div></div>
+    <div class="stat-box"><div class="stat-num" id="stat-h1b">-</div><div class="stat-label">H1B ok</div></div>
+  </div>
+  <div class="divider"></div>
+  <div class="field-group">
+    <div class="field-label">Anthropic API Key</div>
+    <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off"/>
+    <div class="field-hint">saved in your browser only</div>
+  </div>
+  <div class="field-group">
+    <div class="field-label">Target Role Categories</div>
+    <div class="chips-wrap" id="role-chips">
+      <div class="chip active" data-role="data analyst">Data Analyst</div>
+      <div class="chip active" data-role="data scientist">Data Scientist</div>
+      <div class="chip active" data-role="business intelligence analyst">BI / BIE</div>
+      <div class="chip active" data-role="business analyst">Business Analyst</div>
+      <div class="chip active" data-role="data engineer">Data Engineer</div>
+      <div class="chip active" data-role="decision scientist">Decision Scientist</div>
+      <div class="chip active" data-role="analytics engineer">Analytics Engineer</div>
+      <div class="chip active" data-role="product analyst">Product Analyst</div>
+      <div class="chip active" data-role="supply chain analyst">Supply Chain</div>
+      <div class="chip active" data-role="healthcare data analyst">Healthcare Analytics</div>
+      <div class="chip" data-role="reporting analyst">Reporting Analyst</div>
+      <div class="chip" data-role="quantitative analyst">Quant Analyst</div>
+      <div class="chip" data-role="operations analyst">Operations Analyst</div>
+      <div class="chip" data-role="insights analyst">Insights Analyst</div>
+      <div class="chip" data-role="marketing analyst">Marketing Analyst</div>
+      <div class="chip" data-role="financial analyst">Financial Analyst</div>
+    </div>
+  </div>
+  <div class="field-group">
+    <div class="field-label">Add Custom Role</div>
+    <div class="add-role-row">
+      <input type="text" id="new-role" placeholder="e.g. Demand Planner"/>
+      <button class="add-btn" onclick="addRole()" title="Add role">+</button>
+    </div>
+    <div class="field-hint">Type any title and press + to add it as a searchable chip</div>
+  </div>
+  <div class="divider"></div>
+  <div class="field-group">
+    <div class="field-label">Add a Company</div>
+    <div class="add-row">
+      <input type="text" id="new-company" placeholder="e.g. Capital One"/>
+      <button class="add-btn" onclick="addCompany()">+</button>
+    </div>
+  </div>
+  <button class="run-btn" id="run-btn" onclick="runCheck()">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <div class="spinner" id="spinner"></div>
+    <span id="btn-text">Run Daily Check</span>
+  </button>
+  <div class="field-hint">H1B flagged "no" only if the job description explicitly states no sponsorship. Date posted shown where available.</div>
+</aside>
+
+<main class="main">
+  <div class="progress-section" id="progress-section">
+    <div class="progress-top">
+      <div class="progress-title">Scanning companies...</div>
+      <div class="progress-count" id="progress-count">0 / 0</div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="progress-log" id="progress-log">Initializing...</div>
+  </div>
+  <div class="error-banner" id="error-banner"></div>
+  <div id="results-area">
+    <div class="empty-state">
+      <div class="empty-icon">🗂️</div>
+      <div class="empty-title">Your referrals, ready to scan</div>
+      <div class="empty-desc">Add your API key, select target roles, and hit Run Daily Check. Results appear live as each company is scanned - no need to paste any careers pages.</div>
+    </div>
+  </div>
+</main>
+</div>
+
+<script>
+var BASE_COMPANIES = [
+  { company: "Adobe", contacts: ["Madhav Ramanadham","Aunt (family)"] },
+  { company: "Agilysys", contacts: ["Priyanka Phapale"] },
+  { company: "Akamai", contacts: ["Roshni Arun"] },
+  { company: "Amazon", contacts: ["Kanika Modi","Shruti Tiwaskar","Kalyani Johare","Soundarya Ch","Simran Makhija","Phalguni Shrimali","Parisa Moon","Priyal Shah","Akshi Jain","Palak Gupta","Sanketha Metpalli","Nikita Garhewal","Diamond Maggo","Vidhatri Chaturvedi","Mallika Rao (Finance)","Brother (direct)"] },
+  { company: "Amazon Web Services", contacts: ["Shivani Ramesh","Diksha Mahajan","Roja Malligarjunan","Suvidha Sadhu","Kamna Kumari","Vaishnavi Gautam","Navni Nagpal","Sanjana Murali","Shraddha Nayar"] },
+  { company: "American Express", contacts: ["Mehak Sood","Stuti Khurana"] },
+  { company: "Apple", contacts: ["Nimita Singh","Sanya Kathuria"] },
+  { company: "AT&T", contacts: ["Pranjali Sadavarte","Aunt (family)"] },
+  { company: "Atlassian", contacts: ["Ankita Mishra"] },
+  { company: "Axon Enterprise", contacts: ["Jagriti Sachan"] },
+  { company: "Boston Consulting Group", contacts: ["Ranjani Srinivasan"] },
+  { company: "Capital One", contacts: ["Aunt (family)"] },
+  { company: "Centric Software", contacts: ["Vanshika Swaika"] },
+  { company: "Chime", contacts: ["Anjali Sodani"] },
+  { company: "Confluent", contacts: ["Isha Chaudhari"] },
+  { company: "Cornerstone OnDemand", contacts: ["Aaina Goyal"] },
+  { company: "Costco", contacts: ["Jasmine Bhalla"] },
+  { company: "Dell", contacts: ["Aditi Bhide","Aunt (family)"] },
+  { company: "DocuSign", contacts: ["Mayuri Jadhav"] },
+  { company: "DoorDash", contacts: ["Vaishnavi Gautam","Diamond Maggo"] },
+  { company: "Expedia", contacts: ["Shraddha Nayar (family)"] },
+  { company: "F5 Networks", contacts: ["Ganimat Singh"] },
+  { company: "Fanatics", contacts: ["Suvidha Sadhu"] },
+  { company: "FedEx", contacts: ["Shivani Ramesh","Rucha Joshi"] },
+  { company: "Geico", contacts: ["Shravani Konda"] },
+  { company: "GoDaddy", contacts: ["Annesha Chakraborty"] },
+  { company: "Hims & Hers", contacts: ["Mudita Pachisia"] },
+  { company: "HubSpot", contacts: ["Anushka Patil"] },
+  { company: "Infosys", contacts: ["Hima Reddy"] },
+  { company: "Intapp", contacts: ["Japneet Boyal"] },
+  { company: "IQVIA", contacts: ["Aunt (family)"] },
+  { company: "JPMorgan Chase", contacts: ["Anshika Grover"] },
+  { company: "Meta", contacts: ["Akanxa Jain","Mounica Ramreddy","Anuashka Sharma","Mehak Sood","Ranjana","Manav Goel"] },
+  { company: "Microsoft", contacts: ["Ankita Mishra","Harman Kaur","Richa Thakur","Deepali Garg","Sonam Sahu","Varsha Srinivasan","Anchal Aggarwal","Namrata Bajpai","Kalyan Kaki","Sonal Gupta","Aishwarya Raghunath","Shachi Turakhia","Shruti Mohanty","Dimple Doshi"] },
+  { company: "Modmed", contacts: ["Shweta Jeevan"] },
+  { company: "Mozilla", contacts: ["Mitali Baxi"] },
+  { company: "Nordstrom", contacts: ["Vaishali Ramachandran"] },
+  { company: "Oracle", contacts: ["Manvi Malik","Pooja Alone","Swati Anand","Nikita Garhewal","Amrutha PV"] },
+  { company: "Qualtrics", contacts: ["Geetika Sharma"] },
+  { company: "Red Hat", contacts: ["Pooja Jain"] },
+  { company: "Reddit", contacts: ["Anjali Sodani"] },
+  { company: "River Logic", contacts: ["Anuradha Goel"] },
+  { company: "Salesforce", contacts: ["Charushi Nanwani","Monica Gupta"] },
+  { company: "ServiceTitan", contacts: ["Mannat Saluja"] },
+  { company: "Shipt", contacts: ["Akanxa Jain"] },
+  { company: "Siemens", contacts: ["Samiksha Mhatre"] },
+  { company: "Sitetracker", contacts: ["Akanksha Shrivastava"] },
+  { company: "Slalom", contacts: ["Dhwani Vekaria"] },
+  { company: "SpaceX", contacts: ["Supriya Prasad"] },
+  { company: "Systommune", contacts: ["Vijetha Thokala"] },
+  { company: "Tech Mahindra", contacts: ["Pranjali Sadavarte"] },
+  { company: "Texas Instruments", contacts: ["Aunt (family)"] },
+  { company: "Ticketmaster", contacts: ["Rujuta Biware"] },
+  { company: "TikTok", contacts: ["Sanya Goyal"] },
+  { company: "University of Washington", contacts: ["Disha Patel"] },
+  { company: "USAA", contacts: ["Vaishali Macwan"] },
+  { company: "Visa", contacts: ["Darshitha Bikkumalla"] },
+  { company: "Walmart", contacts: ["Shraddha Singh"] },
+  { company: "WSP USA", contacts: ["Swati Choudhury"] },
+  { company: "Zillow", contacts: ["Apurva Gupta"] },
+];
+
+var companies = BASE_COMPANIES.slice();
+var results = [];
+var activeFilter = "all";
+var isRunning = false;
+
+window.addEventListener('load', function() {
+  var saved = localStorage.getItem('riya_api_key');
+  if (saved) document.getElementById('api-key').value = saved;
+  refreshCounts();
+  document.querySelectorAll('.chip').forEach(function(chip) {
+    chip.addEventListener('click', function() { handleChipClick(chip); });
+  });
+  document.getElementById('new-company').addEventListener('keydown', function(e) { if (e.key==='Enter') addCompany(); });
+  document.getElementById('new-role').addEventListener('keydown', function(e) { if (e.key==='Enter') addRole(); });
+});
+
+function refreshCounts() {
+  document.getElementById('stat-companies').textContent = companies.length;
+  document.getElementById('stat-contacts').textContent = companies.reduce(function(s,c){ return s+c.contacts.length; },0);
+}
+
+function handleChipClick(chip) {
+  if (chip.classList.contains('custom')) {
+    var target = chip.getAttribute('data-role');
+    chip.classList.toggle('active');
+  } else {
+    chip.classList.toggle('active');
+  }
+}
+
+function addRole() {
+  var input = document.getElementById('new-role');
+  var val = input.value.trim();
+  if (!val) return;
+  var existing = document.querySelector('[data-role="' + val.toLowerCase() + '"]');
+  if (existing) { existing.classList.add('active'); input.value=''; return; }
+  var chip = document.createElement('div');
+  chip.className = 'chip active custom';
+  chip.setAttribute('data-role', val.toLowerCase());
+  chip.innerHTML = esc(val) + '<span class="remove-chip" onclick="removeChip(this, event)">x</span>';
+  chip.addEventListener('click', function() { chip.classList.toggle('active'); });
+  document.getElementById('role-chips').appendChild(chip);
+  input.value = '';
+}
+
+function removeChip(span, e) {
+  e.stopPropagation();
+  span.parentElement.remove();
+}
+
+function addCompany() {
+  var input = document.getElementById('new-company');
+  var name = input.value.trim();
+  if (!name) return;
+  if (companies.find(function(c){ return c.company.toLowerCase()===name.toLowerCase(); })) { input.value=''; return; }
+  companies.push({ company: name, contacts: ["(added manually)"] });
+  input.value = '';
+  refreshCounts();
+}
+
+function getSelectedRoles() {
+  return Array.from(document.querySelectorAll('.chip.active')).map(function(c){ return c.getAttribute('data-role'); });
+}
+
+async function runCheck() {
+  if (isRunning) return;
+  var apiKey = document.getElementById('api-key').value.trim();
+  if (!apiKey) { showError('Please enter your Anthropic API key.'); return; }
+  localStorage.setItem('riya_api_key', apiKey);
+  var roles = getSelectedRoles();
+  if (!roles.length) { showError('Select at least one target role.'); return; }
+  hideError();
+  results = [];
+  isRunning = true;
+  setRunning(true);
+  showProgress(true);
+  updateProgress(0, companies.length, 'Starting up...');
+  for (var i = 0; i < companies.length; i++) {
+    var co = companies[i];
+    updateProgress(i, companies.length, 'Scanning ' + co.company + '...');
+    try {
+      var data = await searchCompany(apiKey, co.company, roles);
+      results.push(Object.assign({}, co, data));
+    } catch(e) {
+      results.push(Object.assign({}, co, { roles: [], h1b: 'unknown', error: e.message }));
+    }
+    renderResults();
+    await sleep(700);
+  }
+  updateProgress(companies.length, companies.length, 'Done - ' + results.length + ' companies scanned');
+  isRunning = false;
+  setRunning(false);
+  renderResults(true);
+}
+
+async function searchCompany(apiKey, company, roles) {
+  var roleStr = roles.map(function(r){ return '"'+r+'"'; }).join(', ');
+  var today = new Date().toISOString().slice(0,10);
+  var prompt = 'Search the careers page of ' + company + ' for currently open job postings that match ANY of these role types: ' + roleStr + '.\n\nAlso match similar or related titles such as: data analyst, BI engineer, BIE, BI developer, data scientist, analytics engineer, business analyst, decision scientist, data engineer, ETL developer, reporting analyst, product analyst, insights analyst, operations analyst, quantitative analyst, supply chain analyst, demand planner, demand forecasting analyst, healthcare data analyst, clinical data analyst, financial analyst, marketing analyst, or any close variation of these.\n\nFor each role found, try to find the date it was posted or last updated.\n\nIMPORTANT H1B rule: Only set h1b to "no" if the specific job description text explicitly states they do NOT sponsor work visas or H1B. If the posting does not mention sponsorship at all, set h1b to "unknown". If it explicitly says they DO sponsor, set h1b to "yes".\n\nToday\'s date is ' + today + '. Return ONLY valid JSON, no markdown, no explanation:\n{\n  "h1b": "yes" or "no" or "unknown",\n  "roles": [\n    {\n      "title": "exact job title from posting",\n      "type": "which category this matches",\n      "location": "City, State or Remote",\n      "date_posted": "e.g. Apr 28, 2025 or null if not found",\n      "url": "direct link to posting or careers page"\n    }\n  ]\n}\n\nMax 6 most relevant roles. Empty array if none found.';
+
+  var resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1200,
+      tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  if (!resp.ok) {
+    var err = await resp.json().catch(function(){ return {}; });
+    throw new Error(err.error ? err.error.message : 'API ' + resp.status);
+  }
+  var data = await resp.json();
+  var textBlock = null;
+  for (var i=0; i<data.content.length; i++) { if (data.content[i].type==='text') { textBlock = data.content[i]; break; } }
+  if (!textBlock) return { roles: [], h1b: 'unknown' };
+  try {
+    var clean = textBlock.text.replace(/```json|```/g,'').trim();
+    var parsed = JSON.parse(clean);
+    return { roles: Array.isArray(parsed.roles) ? parsed.roles : [], h1b: parsed.h1b || 'unknown' };
+  } catch(e1) {
+    var match = textBlock.text.match(/\{[\s\S]*\}/);
+    if (match) {
+      try {
+        var parsed2 = JSON.parse(match[0]);
+        return { roles: Array.isArray(parsed2.roles) ? parsed2.roles : [], h1b: parsed2.h1b || 'unknown' };
+      } catch(e2) {}
+    }
+    return { roles: [], h1b: 'unknown' };
+  }
+}
+
+function renderResults(final) {
+  var roleCount = results.reduce(function(s,r){ return s+(r.roles&&r.roles.length||0); },0);
+  var h1bCount = results.filter(function(r){ return r.h1b==='yes'; }).length;
+  document.getElementById('stat-roles').textContent = roleCount;
+  document.getElementById('stat-h1b').textContent = h1bCount;
+
+  var filtered = results.slice();
+  if (activeFilter==='roles') filtered = results.filter(function(r){ return r.roles&&r.roles.length>0; });
+  else if (activeFilter==='h1b') filtered = results.filter(function(r){ return r.h1b==='yes'; });
+  else if (activeFilter==='noh1b') filtered = results.filter(function(r){ return r.h1b==='no'; });
+  else if (activeFilter==='unknown') filtered = results.filter(function(r){ return r.h1b==='unknown'; });
+
+  var ts = new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  var area = document.getElementById('results-area');
+
+  var filterBar =
+    '<div class="filter-bar">' +
+    btn('all','All ('+results.length+')')+
+    btn('roles','Has Roles ('+results.filter(function(r){return r.roles&&r.roles.length>0;}).length+')')+
+    btn('h1b','H1B Yes ('+results.filter(function(r){return r.h1b==='yes';}).length+')')+
+    btn('noh1b','H1B No ('+results.filter(function(r){return r.h1b==='no';}).length+')')+
+    btn('unknown','Unknown ('+results.filter(function(r){return r.h1b==='unknown';}).length+')') +
+    '</div>';
+
+  area.innerHTML =
+    '<div class="results-header">' +
+      '<div><div class="results-title">Results</div>' +
+      '<div class="results-meta">' + results.length + ' scanned - last run ' + ts + (final ? '' : ' (in progress...)') + '</div></div>' +
+      '<button class="export-btn" onclick="exportCSV()">Export CSV</button>' +
+    '</div>' +
+    filterBar +
+    (filtered.length===0 ? '<div style="padding:40px;text-align:center;color:var(--muted);font-size:15px">No companies match this filter yet.</div>' : '') +
+    filtered.map(function(r,i){ return companyCard(r,i); }).join('');
+}
+
+function btn(f, label) {
+  return '<button class="filter-btn '+(activeFilter===f?'active':'')+'" onclick="setFilter(\''+f+'\')">'+label+'</button>';
+}
+
+function companyCard(r, i) {
+  var initial = r.company[0].toUpperCase();
+  var roleCount = r.roles && r.roles.length || 0;
+  var roleBadge = roleCount>0
+    ? '<span class="badge badge-roles">'+roleCount+' role'+(roleCount>1?'s':'')+'</span>'
+    : '<span class="badge badge-none">no match</span>';
+  var h1bBadge = r.h1b==='yes'
+    ? '<span class="badge badge-h1b-yes">H1B ok</span>'
+    : r.h1b==='no'
+    ? '<span class="badge badge-h1b-no">no sponsor</span>'
+    : '<span class="badge badge-h1b-unknown">H1B ?</span>';
+
+  var contactPills = r.contacts.map(function(c){
+    return '<div class="contact-pill"><div class="contact-dot"></div>'+esc(c)+'</div>';
+  }).join('');
+
+  var roleRows = roleCount>0
+    ? r.roles.map(function(role){
+        var dateHtml = role.date_posted
+          ? '<div class="role-date">Posted: '+esc(role.date_posted)+'</div>'
+          : '';
+        return '<div class="role-row">' +
+          '<div>' +
+            '<div class="role-title">'+esc(role.title)+'</div>' +
+            '<div class="role-meta">' +
+              '<div class="role-type-tag">'+esc(role.type||'')+'</div>' +
+              dateHtml +
+            '</div>' +
+          '</div>' +
+          '<div class="role-location">'+esc(role.location||'')+'</div>' +
+          '<div>'+(role.url ? '<a class="role-link" href="'+esc(role.url)+'" target="_blank" rel="noopener">View posting</a>' : '')+'</div>' +
+        '</div>';
+      }).join('')
+    : '<div class="no-roles">No matching open roles found right now.</div>';
+
+  var errorNote = r.error ? '<div class="error-note">Search error: '+esc(r.error)+'</div>' : '';
+
+  return '<div class="company-card" id="card-'+i+'" style="animation-delay:'+Math.min(i*0.04,0.5)+'s">' +
+    '<div class="card-header" onclick="toggleCard('+i+')">' +
+      '<div class="card-left">' +
+        '<div class="company-initial">'+initial+'</div>' +
+        '<div class="company-info">' +
+          '<div class="company-name">'+esc(r.company)+'</div>' +
+          '<div class="company-contacts">'+r.contacts.length+' contact'+(r.contacts.length>1?'s':'')+': '+r.contacts.slice(0,3).join(', ')+(r.contacts.length>3?' ...':'')+'</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card-right">'+roleBadge+h1bBadge+'<span class="chevron">&#9650;</span></div>' +
+    '</div>' +
+    '<div class="card-body" id="body-'+i+'">' +
+      errorNote +
+      '<div class="contacts-row">'+contactPills+'</div>' +
+      '<div class="roles-section"><div class="roles-label">Open Roles</div>'+roleRows+'</div>' +
+    '</div>' +
+  '</div>';
+}
+
+function toggleCard(i) {
+  var card = document.getElementById('card-'+i);
+  var body = document.getElementById('body-'+i);
+  card.classList.toggle('open');
+  body.classList.toggle('open');
+}
+
+function setFilter(f) { activeFilter=f; renderResults(true); }
+
+function exportCSV() {
+  var rows = [['Company','Contacts','Role Title','Role Type','Location','Date Posted','URL','H1B Status']];
+  results.forEach(function(r) {
+    if (!r.roles||!r.roles.length) {
+      rows.push([r.company, r.contacts.join('; '),'','','','','',r.h1b]);
+    } else {
+      r.roles.forEach(function(role) {
+        rows.push([r.company, r.contacts.join('; '), role.title, role.type||'', role.location||'', role.date_posted||'', role.url||'', r.h1b]);
+      });
+    }
+  });
+  var csv = rows.map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+  var blob = new Blob([csv],{type:'text/csv'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href=url; a.download='referral-check-'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click(); URL.revokeObjectURL(url);
+}
+
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function setRunning(on){ document.getElementById('run-btn').disabled=on; document.getElementById('spinner').style.display=on?'block':'none'; document.getElementById('btn-text').textContent=on?'Scanning...':'Run Daily Check'; }
+function showProgress(on){ document.getElementById('progress-section').style.display=on?'block':'none'; }
+function updateProgress(done,total,msg){ document.getElementById('progress-fill').style.width=total?(done/total*100)+'%':'0%'; document.getElementById('progress-count').textContent=done+' / '+total; document.getElementById('progress-log').textContent=msg; }
+function showError(msg){ var el=document.getElementById('error-banner'); el.textContent=msg; el.style.display='block'; }
+function hideError(){ document.getElementById('error-banner').style.display='none'; }
+</script>
+</body>
+</html>
